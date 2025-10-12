@@ -30,6 +30,10 @@ smileTrue = 0
 faceCascade = cv2.CascadeClassifier("Haar Cascade/haarcascade_frontalface_default.xml")
 smileCascade = cv2.CascadeClassifier("Haar Cascade/haarcascade_smile.xml")
 
+@app.route("/")
+def sayCheese():
+    return "Welcome to SayCheese"
+
 # Stream video frames
 def getFrames():
     global smileTrue
@@ -87,7 +91,7 @@ def signUp():
     })
 
     return jsonify({"message": "Signup successful!", "user": uniqueID}), 201
-
+    
 # Login
 @app.route('/login', methods=['POST'])
 def login():
@@ -184,4 +188,4 @@ def cleanup():
 atexit.register(cleanup)
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0")
