@@ -13,6 +13,9 @@ app = Flask(__name__)
 load_dotenv()
 
 connection = os.getenv("connection")
+if not connection:
+    raise RuntimeError("❌ MongoDB connection string not found in environment variable 'connection'.")
+
 client = MongoClient(connection)
 db = client['sayCheeseDB']  # Database Name
 userDB = db['users'] # User data
@@ -21,9 +24,15 @@ img = db['images'] # Images data
 CORS(app)
 
 # Initialize camera
-camera = cv2.VideoCapture(0)
-if not camera.isOpened():
-    raise RuntimeError("❌ Could not open camera. Check your webcam or permissions.")
+IS_LOCAL = os.getenv("IS_LOCAL", "true").lower() == "true"
+camera = None
+if IS_LOCAL:
+    camera = cv2.VideoCapture(0)
+    if not camera.isOpened():
+        print("⚠️ Could not open camera. Check your webcam or permissions.")
+        camera = None
+else:
+    print("🌐 Running in cloud environment — camera disabled.")
 
 smileTrue = 0
 
@@ -37,6 +46,9 @@ def sayCheese():
 # Stream video frames
 def getFrames():
     global smileTrue
+    if camera is None:
+        print("⚠️ Camera not initialized. Skipping frame generation.")
+        return
     while True:
         success, frame = camera.read()
         if not success or frame is None:
@@ -91,7 +103,7 @@ def signUp():
     })
 
     return jsonify({"message": "Signup successful!", "user": uniqueID}), 201
-    
+
 # Login
 @app.route('/login', methods=['POST'])
 def login():
@@ -119,6 +131,8 @@ def login():
 # Showing video
 @app.route('/video')
 def video():
+    if camera is None:
+        return jsonify({"error": "Camera not available"}), 503
     return Response(getFrames(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 # Smile status
@@ -130,18 +144,21 @@ def smileStatus():
 # Capturing the image
 @app.route('/capture', methods=['POST'])
 def handleCapture():
+    if camera is None:
+        return jsonify({"error": "Camera not available"}), 503
+
     success, frame = camera.read()
     if not success or frame is None:
         return jsonify({"error": "Failed to capture frame"}), 500
     
     h, w, _ = frame.shape
-    mini,maxi=min(h,w),max(h,w)
-    toBeCropped = round((maxi-mini)/2)
+    mini, maxi = min(h, w), max(h, w)
+    toBeCropped = round((maxi - mini) / 2)
     
-    if max == h:
-        frame = frame[toBeCropped:h-toBeCropped,:]
+    if maxi == h:
+        frame = frame[toBeCropped:h - toBeCropped, :]
     else:
-        frame = frame[:,toBeCropped:w-toBeCropped]
+        frame = frame[:, toBeCropped:w - toBeCropped]
 
     ret, buffer = cv2.imencode('.jpg', frame)
     if not ret:
@@ -179,9 +196,8 @@ def get_image(id):
         print("❌ Errors retrieving image:", e)
         return jsonify({"error": "Invalid ID"}), 400
 
-
 def cleanup():
-    if camera.isOpened():
+    if camera and camera.isOpened():
         camera.release()
     cv2.destroyAllWindows()
 
