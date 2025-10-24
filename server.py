@@ -2,20 +2,19 @@ from flask import Flask, jsonify, Response, request
 from flask_pymongo import MongoClient
 import cv2
 import numpy as np
+from dotenv import load_dotenv
 import os
 from flask_cors import CORS
 import base64
 from werkzeug.security import generate_password_hash, check_password_hash
 from bson import ObjectId, Binary
-import logging
 
 app = Flask(__name__)
 CORS(app)
 
-# Logging
-logging.basicConfig(level=logging.INFO)
+# Load environment variables
+load_dotenv()
 
-# Environment Variables
 connection = os.getenv("connection")
 if not connection:
     raise RuntimeError("❌ MongoDB connection string not found in environment variable 'connection'.")
@@ -123,7 +122,7 @@ def handleCapture():
             "image": image_data
         })
 
-        logging.info(f"✅ Received image from {userID}, inserted ID: {inserted.inserted_id}")
+        print(f"✅ Received image from {userID}, inserted ID: {inserted.inserted_id}")
 
         return jsonify({
             "message": "Image uploaded successfully",
@@ -131,7 +130,7 @@ def handleCapture():
         }), 201
 
     except Exception as e:
-        logging.error("❌ Capture error: %s", e)
+        print("❌ Capture error:", e)
         return jsonify({"error": str(e)}), 500
 
 # Get image from DB
@@ -143,9 +142,9 @@ def get_image(id):
             return jsonify({"error": "Image not found"}), 404
         return Response(photo["image"], mimetype="image/jpeg")
     except Exception as e:
-        logging.error("❌ Errors retrieving image: %s", e)
+        print("❌ Errors retrieving image:", e)
         return jsonify({"error": "Invalid ID"}), 400
 
 if __name__ == "__main__":
-    # app.run()
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
+    app.run()
+    # app.run(host="0.0.0.0", port=5000)
