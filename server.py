@@ -17,7 +17,7 @@ load_dotenv()
 
 connection = os.getenv("connection")
 if not connection:
-    raise RuntimeError("❌ MongoDB connection string not found in environment variable 'connection'.")
+    raise RuntimeError("MongoDB connection string not found in environment variable 'connection'.")
 
 # MongoDB setup
 client = MongoClient(connection)
@@ -147,4 +147,3 @@ def get_image(id):
 
 if __name__ == "__main__":
     app.run()
-    # app.run(host="0.0.0.0", port=5000)
